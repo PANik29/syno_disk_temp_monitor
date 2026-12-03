@@ -98,7 +98,7 @@ def read_disk(path):
     temperature_path = Path("/run/synostorage/disks") / ("sata" + match.group(1)) / "temperature"
     try:
         raw = temperature_path.read_text(encoding="ascii").strip()
-        if not re.fullmatch(r"-?\\d+", raw):
+        if not re.fullmatch(r"-?\d+", raw):
             return None, "invalid DSM temperature value"
         temp = int(raw)
         if not -20 <= temp <= 150:
