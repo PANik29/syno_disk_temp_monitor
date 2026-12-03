@@ -1,0 +1,4 @@
+#!/bin/sh
+mkdir -p /var/packages/DiskTempMonitor/var
+chmod 755 /var/packages/DiskTempMonitor/var
+exit 0
