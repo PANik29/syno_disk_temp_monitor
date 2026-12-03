@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Build and validate SPK
         run: |
           chmod +x build-spk.sh
@@ -23,7 +23,7 @@ jobs:
           echo "SPK file type:"
           file dist/DiskTempMonitor-0.2.0-0002.spk
       - name: Upload SPK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: DiskTempMonitor-0.2.0-0002
           path: dist/*.spk
