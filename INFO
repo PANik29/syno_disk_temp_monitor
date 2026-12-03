@@ -1,5 +1,5 @@
 package="DiskTempMonitor"
-version="0.2.0-0005"
+version="0.2.0-0006"
 os_min_ver="7.0-40000"
 displayname="Disk Temperature Monitor"
 description="Monitor disk temperatures and send JSON over USB serial"
