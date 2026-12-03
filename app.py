@@ -235,7 +235,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = dict(state)
             cfg = load_config()
             result["config"] = cfg
-            result["serial_devices"] = serial_devices()\n            result["serial_ports"] = serial_device_details()
+            result["serial_devices"] = serial_devices()
+            result["serial_ports"] = serial_device_details()
             self.send_json(result)
         elif path == "/":
             try:
