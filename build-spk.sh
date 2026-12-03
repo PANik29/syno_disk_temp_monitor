@@ -16,5 +16,10 @@ cp "$ROOT/scripts/start-stop-status" "$WORK/spk/scripts/start-stop-status"
 cp "$ROOT/scripts/postinst" "$WORK/spk/scripts/postinst"
 cp "$ROOT/scripts/postuninst" "$WORK/spk/scripts/postuninst"
 chmod 755 "$WORK/spk/scripts/"*
-tar -cf "$OUT/DiskTempMonitor-$VERSION.spk" -C "$WORK/spk" INFO package.tgz scripts conf
-echo "Created $OUT/DiskTempMonitor-$VERSION.spk"
+# DSM expects the SPK archive entries to be rooted with ./ (not bare INFO).
+tar -cf "$OUT/DiskTempMonitor-$VERSION.spk" -C "$WORK/spk" ./INFO ./package.tgz ./scripts ./conf
+# Basic structural validation before publishing the package.
+tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | grep -Fx './INFO' >/dev/null
+tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | grep -Fx './package.tgz' >/dev/null
+tar -tzf "$WORK/spk/package.tgz" >/dev/null
+echo "Created and validated $OUT/DiskTempMonitor-$VERSION.spk"
