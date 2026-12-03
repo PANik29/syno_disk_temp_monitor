@@ -20,9 +20,11 @@ The outer SPK is an uncompressed TAR containing `INFO`, `package.tgz`, `scripts/
 ## Runtime
 
 - Web UI: `http://NAS-IP:8787/`
-- Refresh interval is configurable in the UI.
+- The service reads disk temperatures from DSM every **5 seconds**.
+- The web interface refreshes the displayed readings automatically every **3 seconds**.
+- The configurable interval in the UI controls how often temperature data is sent over USB serial; it does not change the DSM polling or web-interface refresh intervals.
 - Serial output is one JSON object followed by CRLF.
-- Supported serial device patterns: `/dev/ttyUSB*`, `/dev/ttyACM*`, and `/dev/ttyS*`.
+- Supported USB serial device patterns: `/dev/ttyUSB*` and `/dev/ttyACM*`. System serial ports (`/dev/ttyS*`) are not shown.
 - Disk temperatures are read directly from DSM files under `/run/synostorage/disks/sataN/temperature`.
 - Disk IDs follow the DSM bay number (`sata1` → `disk1`), so IDs remain stable when a bay is empty.
 
