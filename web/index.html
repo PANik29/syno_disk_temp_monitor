@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disk Temperature Monitor</title>
+<style>
+body{font:14px system-ui,sans-serif;background:#f5f6f8;color:#20242a;margin:0;padding:24px}
+main{max-width:850px;margin:auto}h1{font-size:24px}.panel{background:white;border:1px solid #ddd;border-radius:10px;padding:18px;margin:14px 0}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #eee}
+input,select,button{padding:8px;margin:4px 8px 4px 0}button{cursor:pointer}
+.muted{color:#69717d}.temp{font-weight:700}.error{color:#b42318}
+</style>
+</head>
+<body><main>
+<h1>Температура дисков</h1>
+<div class="panel">
+<table><thead><tr><th>Диск</th><th>Температура</th><th>Состояние</th></tr></thead><tbody id="disks"><tr><td colspan="3">Загрузка…</td></tr></tbody></table>
+<p class="muted" id="updated">Ожидание данных…</p><p class="error" id="error"></p>
+</div>
+<div class="panel">
+<h2>Настройки</h2>
+<label>Интервал обновления, сек.
+<input id="interval" type="number" min="5" max="3600" value="30"></label><br>
+<label>USB Serial порт
+<select id="port"><option value="">Не выбран</option></select></label><br>
+<label>Скорость
+<select id="baud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option></select></label><br>
+<button id="save">Сохранить</button><span id="result" class="muted"></span>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let loaded=false;
+async function refresh(){
+ try{
+  const r=await fetch('/api/state',{cache:'no-store'});const d=await r.json();
+  $('disks').innerHTML=d.disks.length?d.disks.map(x=>'<tr><td>'+x.id+'</td><td class="temp">'+(x.temp===null?'—':x.temp+' °C')+'</td><td>'+(x.error||'OK')+'</td></tr>').join():'<tr><td colspan="3">Диски не обнаружены</td></tr>';
+  $('updated').textContent=d.updated?'Обновлено: '+new Date(d.updated*1000).toLocaleString():'Нет данных';
+  $('error').textContent=d.error||'';
+  if(!loaded){
+   $('interval').value=d.config.interval;$('baud').value=String(d.config.baudrate);
+   const options=['<option value="">Не выбран</option>',...d.serial_devices.map(p=>'<option value="'+p+'">'+p+'</option>')];
+   $('port').innerHTML=options.join('');$('port').value=d.config.serial_port||'';loaded=true;
+  }else{
+   const current=$('port').value;
+   const available=d.serial_devices;
+   if(current&&!available.includes(current)){$('port').value='';}
+  }
+ }catch(e){$('error').textContent='Ошибка связи: '+e.message;}
+}
+$('save').addEventListener('click',async()=>{
+ $('result').textContent='Сохранение…';
+ try{
+  const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({interval:Number($('interval').value),serial_port:$('port').value,baudrate:Number($('baud').value)})});
+  const d=await r.json();$('result').textContent=d.ok?'Сохранено':'Ошибка: '+d.error;
+ }catch(e){$('result').textContent='Ошибка: '+e.message;}
+});
+refresh();setInterval(refresh,3000);
+</script></main></body></html>
