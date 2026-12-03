@@ -23,8 +23,8 @@ jobs:
         run: |
           set -eu
           mkdir -p /tmp/spk-check
-          tar -tf dist/DiskTempMonitor-0.2.0-0001.spk | sort
-          tar -xf dist/DiskTempMonitor-0.2.0-0001.spk -C /tmp/spk-check
+          tar -tf dist/DiskTempMonitor-0.2.0-0002.spk | sort
+          tar -xf dist/DiskTempMonitor-0.2.0-0002.spk -C /tmp/spk-check
           test -s /tmp/spk-check/INFO
           test -s /tmp/spk-check/package.tgz
           test -s /tmp/spk-check/conf/privilege
@@ -32,6 +32,6 @@ jobs:
       - name: Upload SPK
         uses: actions/upload-artifact@v4
         with:
-          name: DiskTempMonitor-0.2.0
+          name: DiskTempMonitor-0.2.0-0002
           path: dist/*.spk
           if-no-files-found: error
