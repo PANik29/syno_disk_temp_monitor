@@ -4,7 +4,6 @@ import glob
 import json
 import os
 import re
-import subprocess
 import threading
 import time
 import termios
@@ -13,7 +12,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 CONFIG_PATH = Path(os.environ.get("DISKTEMP_CONFIG", "/var/packages/DiskTempMonitor/var/config.json"))
-SMARTCTL = os.environ.get("DISKTEMP_SMARTCTL", "/usr/sbin/smartctl")
 DEFAULTS = {"interval": 30, "serial_port": "", "baudrate": 115200}
 state_lock = threading.Lock()
 state = {"disks": [], "updated": None, "error": None}
@@ -44,77 +42,41 @@ def save_config(cfg):
 
 
 def list_disks():
+    """Return DSM disk temperature files in stable bay order."""
     found = []
-    patterns = ("/dev/sata[0-9]*", "/dev/nvme[0-9]*n[0-9]*", "/dev/sd[a-z]")
-    for pattern in patterns:
-        for path in glob.glob(pattern):
-            if not os.path.exists(path):
-                continue
-            if pattern.startswith("/dev/sata") and not re.fullmatch(r"/dev/sata[0-9]+", path):
-                continue
-            if pattern.startswith("/dev/nvme") and not re.fullmatch(r"/dev/nvme[0-9]+n[0-9]+", path):
-                continue
-            if path not in found:
-                found.append(path)
-    def key(path):
-        m = re.search(r"([0-9]+)$", path)
-        if "/dev/sata" in path:
-            return (0, int(m.group(1)) if m else 0, path)
-        if "/dev/nvme" in path:
-            nums = re.findall(r"[0-9]+", path)
-            return (1, tuple(int(x) for x in nums), path)
-        return (2, path)
-    return sorted(found, key=key)
-
-
-def extract_temperature(doc):
-    candidates = [
-        doc.get("temperature", {}).get("current") if isinstance(doc.get("temperature"), dict) else None,
-        doc.get("nvme_smart_health_information_log", {}).get("temperature") if isinstance(doc.get("nvme_smart_health_information_log"), dict) else None,
-        doc.get("scsi_temperature"),
-    ]
-    for item in candidates:
-        if isinstance(item, (int, float)) and -20 <= item <= 150:
-            return int(round(item))
-    table = doc.get("ata_smart_attributes", {}).get("table", [])
-    for attr in table:
-        if attr.get("id") in (190, 194):
-            raw = attr.get("raw", {})
-            value = raw.get("value") if isinstance(raw, dict) else None
-            if isinstance(value, (int, float)) and 0 <= value <= 150:
-                return int(value)
-            text_value = raw.get("string") if isinstance(raw, dict) else ""
-            match = re.match(r"\s*(\d+)", str(text_value))
-            if match and 0 <= int(match.group(1)) <= 150:
-                return int(match.group(1))
-    return None
+    for path in glob.glob("/run/synostorage/disks/sata[0-9]*/temperature"):
+        match = re.fullmatch(r"/run/synostorage/disks/sata([0-9]+)/temperature", path)
+        if match and os.path.isfile(path):
+            found.append((int(match.group(1)), path))
+    return sorted(found, key=lambda item: item[0])
 
 
 def read_disk(path):
+    """Read the temperature value published by DSM; no SMART access required."""
     try:
-        proc = subprocess.run([SMARTCTL, "-j", "-a", path], stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, text=True, timeout=15)
-        doc = json.loads(proc.stdout or "{}")
-        temp = extract_temperature(doc)
-        return temp, None if temp is not None else "temperature unavailable"
-    except subprocess.TimeoutExpired:
-        return None, "smartctl timeout"
-    except Exception as exc:
+        raw = Path(path).read_text(encoding="ascii").strip()
+        if not re.fullmatch(r"-?\\d+", raw):
+            return None, "invalid temperature value"
+        temp = int(raw)
+        if not -20 <= temp <= 150:
+            return None, "temperature out of range"
+        return temp, None
+    except OSError as exc:
         return None, str(exc)
 
 
 def scan_once():
     rows = []
-    for index, path in enumerate(list_disks(), 1):
+    for bay, path in list_disks():
         temp, error = read_disk(path)
-        row = {"id": "disk%d" % index, "temp": temp}
+        row = {"id": "disk%d" % bay, "temp": temp}
         if error:
             row["error"] = error
         rows.append(row)
     with state_lock:
         state["disks"] = rows
         state["updated"] = int(time.time())
-        state["error"] = None if rows else "No supported disk devices found"
+        state["error"] = None if rows else "No DSM disk temperature files found"
 
 
 def serial_devices():
