@@ -122,11 +122,58 @@ def scan_once():
         state["error"] = None if rows else "No supported disk devices found"
 
 
-def serial_devices():
+def serial_device_details():
+    """Return serial ports with human-readable USB/sysfs identification."""
     paths = []
     for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/ttyS*"):
         paths.extend(glob.glob(pattern))
-    return sorted(set(p for p in paths if os.path.exists(p)))
+
+    devices = []
+    for path in sorted(set(p for p in paths if os.path.exists(p))):
+        name = os.path.basename(path)
+        details = {}
+        sysfs = Path("/sys/class/tty") / name / "device"
+        try:
+            current = sysfs.resolve()
+            for parent in [current, *list(current.parents)[:6]]:
+                for key in ("manufacturer", "product", "idVendor", "idProduct", "interface", "serial"):
+                    if key not in details:
+                        try:
+                            value = (parent / key).read_text(encoding="utf-8").strip()
+                            if value:
+                                details[key] = value
+                        except OSError:
+                            pass
+        except OSError:
+            pass
+
+        if name.startswith("ttyUSB"):
+            kind = "USB-UART"
+        elif name.startswith("ttyACM"):
+            kind = "USB CDC/ACM"
+        else:
+            kind = "Последовательный порт NAS"
+
+        description = " ".join(x for x in (details.get("manufacturer"), details.get("product")) if x)
+        if not description:
+            description = kind + " (описание не предоставлено драйвером)"
+        ids = ""
+        if details.get("idVendor") and details.get("idProduct"):
+            ids = "%s:%s" % (details["idVendor"], details["idProduct"])
+        devices.append({
+            "path": path,
+            "label": "%s — %s" % (path, description),
+            "description": description,
+            "kind": kind,
+            "vid_pid": ids,
+            "interface": details.get("interface", ""),
+            "serial": details.get("serial", ""),
+        })
+    return devices
+
+
+def serial_devices():
+    return [device["path"] for device in serial_device_details()]
 
 
 def send_serial(payload, cfg):
@@ -188,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = dict(state)
             cfg = load_config()
             result["config"] = cfg
-            result["serial_devices"] = serial_devices()
+            result["serial_devices"] = serial_devices()\n            result["serial_ports"] = serial_device_details()
             self.send_json(result)
         elif path == "/":
             try:
