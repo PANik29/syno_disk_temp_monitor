@@ -1,0 +1,31 @@
+name: Build Synology SPK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build and validate SPK
+        run: |
+          chmod +x build-spk.sh
+          ./build-spk.sh
+          echo "SPK archive entries:"
+          tar -tf dist/DiskTempMonitor-0.2.0-0001.spk
+          echo "SPK file type:"
+          file dist/DiskTempMonitor-0.2.0-0001.spk
+      - name: Upload SPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DiskTempMonitor-SPK
+          path: dist/*.spk
+          if-no-files-found: error
+          retention-days: 30
