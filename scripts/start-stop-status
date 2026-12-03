@@ -1,0 +1,81 @@
+#!/bin/sh
+PACKAGE="DiskTempMonitor"
+INSTALL_DIR="/var/packages/${PACKAGE}/target"
+VAR_DIR="/var/packages/${PACKAGE}/var"
+PID_FILE="${VAR_DIR}/app.pid"
+LOG_FILE="${VAR_DIR}/app.log"
+
+find_python() {
+    for p in /usr/bin/python3 /usr/local/bin/python3 /bin/python3; do
+        [ -x "$p" ] && { echo "$p"; return 0; }
+    done
+    return 1
+}
+
+is_running() {
+    [ -f "$PID_FILE" ] || return 1
+    pid="$(cat "$PID_FILE" 2>/dev/null)"
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    kill -0 "$pid" 2>/dev/null
+}
+
+start_daemon() {
+    mkdir -p "$VAR_DIR"
+    if is_running; then
+        echo "$PACKAGE is already running"
+        return 0
+    fi
+    rm -f "$PID_FILE"
+    PYTHON="$(find_python)" || { echo "python3 not found"; return 1; }
+    SMARTCTL=""
+    for p in /usr/sbin/smartctl /usr/bin/smartctl /usr/local/sbin/smartctl /usr/local/bin/smartctl; do
+        [ -x "$p" ] && { SMARTCTL="$p"; break; }
+    done
+    [ -n "$SMARTCTL" ] || { echo "smartctl not found"; return 1; }
+
+    DISKTEMP_CONFIG="$VAR_DIR/config.json" \
+    DISKTEMP_PID_FILE="$PID_FILE" \
+    DISKTEMP_SMARTCTL="$SMARTCTL" \
+    nohup "$PYTHON" "$INSTALL_DIR/app.py" >>"$LOG_FILE" 2>&1 &
+    pid=$!
+    echo "$pid" > "$PID_FILE"
+    sleep 2
+    if kill -0 "$pid" 2>/dev/null; then
+        echo "$PACKAGE started (PID $pid)"
+        return 0
+    fi
+    rm -f "$PID_FILE"
+    echo "$PACKAGE failed to start; see $LOG_FILE"
+    return 1
+}
+
+stop_daemon() {
+    if ! is_running; then
+        rm -f "$PID_FILE"
+        echo "$PACKAGE is not running"
+        return 0
+    fi
+    pid="$(cat "$PID_FILE")"
+    kill "$pid" 2>/dev/null
+    n=0
+    while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 15 ]; do
+        sleep 1
+        n=$((n + 1))
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+        kill -9 "$pid" 2>/dev/null
+    fi
+    rm -f "$PID_FILE"
+    echo "$PACKAGE stopped"
+}
+
+case "$1" in
+    start) start_daemon ;;
+    stop) stop_daemon ;;
+    status)
+        if is_running; then echo "DiskTempMonitor is running"; exit 0
+        else echo "DiskTempMonitor is stopped"; exit 3; fi
+        ;;
+    log) [ -f "$LOG_FILE" ] && tail -n 50 "$LOG_FILE" ;;
+    *) echo "Usage: $0 {start|stop|status|log}"; exit 1 ;;
+esac
