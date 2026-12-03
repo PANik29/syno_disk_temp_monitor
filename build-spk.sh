@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-VERSION="0.2.0-0006"
+VERSION="0.2.0-0007"
 OUT="$ROOT/dist"
 WORK="$ROOT/.build"
 rm -rf "$WORK" "$OUT"
@@ -16,11 +16,11 @@ cp "$ROOT/scripts/start-stop-status" "$WORK/spk/scripts/start-stop-status"
 cp "$ROOT/scripts/postinst" "$WORK/spk/scripts/postinst"
 cp "$ROOT/scripts/postuninst" "$WORK/spk/scripts/postuninst"
 chmod 755 "$WORK/spk/scripts/"*
-# Preserve the ./ prefix used by Synology SPK packages.
-tar --format=ustar -cf "$OUT/DiskTempMonitor-$VERSION.spk" -C "$WORK/spk" ./INFO ./package.tgz ./scripts ./conf
-# Validate entry paths, required DSM 7 metadata, and the inner package archive.
-test "$(tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | head -n 1)" = "./INFO"
-tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | grep -Fx './package.tgz' >/dev/null
+# DSM expects a POSIX ustar archive, with INFO as the first entry and no ./ prefix.
+tar --format=ustar -cf "$OUT/DiskTempMonitor-$VERSION.spk" -C "$WORK/spk" INFO package.tgz scripts conf
+# Validate archive type, first entry, required DSM 7 metadata, and inner package archive.
+test "$(tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | head -n 1)" = "INFO"
+tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | grep -Fx 'package.tgz' >/dev/null
 grep -Fx 'os_min_ver="7.0-40000"' "$WORK/spk/INFO" >/dev/null
 tar -tzf "$WORK/spk/package.tgz" >/dev/null
 echo "Created and validated $OUT/DiskTempMonitor-$VERSION.spk"
