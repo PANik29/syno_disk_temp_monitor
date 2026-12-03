@@ -125,7 +125,7 @@ def scan_once():
 def serial_device_details():
     """Return serial ports with human-readable USB/sysfs identification."""
     paths = []
-    for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/ttyS*"):
+    for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*"):
         paths.extend(glob.glob(pattern))
 
     devices = []
@@ -202,17 +202,22 @@ def send_serial(payload, cfg):
 
 
 def worker():
+    """Refresh DSM temperatures frequently; send serial data on configured interval."""
+    last_serial_send = 0.0
     while not stop_event.is_set():
         cfg = load_config()
         scan_once()
-        with state_lock:
-            payload = {"disks": [{"id": d["id"], "temp": d["temp"]} for d in state["disks"] if d["temp"] is not None]}
-        try:
-            send_serial(payload, cfg)
-        except Exception as exc:
+        now = time.monotonic()
+        if now - last_serial_send >= cfg["interval"]:
             with state_lock:
-                state["error"] = "Serial: " + str(exc)
-        stop_event.wait(cfg["interval"])
+                payload = {"disks": [{"id": d["id"], "temp": d["temp"]} for d in state["disks"] if d["temp"] is not None]}
+            try:
+                send_serial(payload, cfg)
+            except Exception as exc:
+                with state_lock:
+                    state["error"] = "Serial: " + str(exc)
+            last_serial_send = now
+        stop_event.wait(5)
 
 
 class Handler(BaseHTTPRequestHandler):
