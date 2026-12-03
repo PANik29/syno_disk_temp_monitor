@@ -55,7 +55,7 @@ def read_disk(path):
     """Read the temperature value published by DSM; no SMART access required."""
     try:
         raw = Path(path).read_text(encoding="ascii").strip()
-        if not re.fullmatch(r"-?\\d+", raw):
+        if not re.fullmatch(r"-?\d+", raw):
             return None, "invalid temperature value"
         temp = int(raw)
         if not -20 <= temp <= 150:
