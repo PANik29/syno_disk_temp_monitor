@@ -48,7 +48,13 @@ def list_disks():
     patterns = ("/dev/sata[0-9]*", "/dev/nvme[0-9]*n[0-9]*", "/dev/sd[a-z]")
     for pattern in patterns:
         for path in glob.glob(pattern):
-            if path not in found and os.path.exists(path):
+            if not os.path.exists(path):
+                continue
+            if pattern.startswith("/dev/sata") and not re.fullmatch(r"/dev/sata[0-9]+", path):
+                continue
+            if pattern.startswith("/dev/nvme") and not re.fullmatch(r"/dev/nvme[0-9]+n[0-9]+", path):
+                continue
+            if path not in found:
                 found.append(path)
     def key(path):
         m = re.search(r"([0-9]+)$", path)
