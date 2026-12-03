@@ -27,15 +27,8 @@ start_daemon() {
     fi
     rm -f "$PID_FILE"
     PYTHON="$(find_python)" || { echo "python3 not found"; return 1; }
-    SMARTCTL=""
-    for p in /usr/syno/bin/smartctl /usr/sbin/smartctl /usr/bin/smartctl /usr/local/sbin/smartctl /usr/local/bin/smartctl; do
-        [ -x "$p" ] && { SMARTCTL="$p"; break; }
-    done
-    [ -n "$SMARTCTL" ] || { echo "smartctl not found"; return 1; }
-
     DISKTEMP_CONFIG="$VAR_DIR/config.json" \
     DISKTEMP_PID_FILE="$PID_FILE" \
-    DISKTEMP_SMARTCTL="$SMARTCTL" \
     nohup "$PYTHON" "$INSTALL_DIR/app.py" >>"$LOG_FILE" 2>&1 &
     pid=$!
     echo "$pid" > "$PID_FILE"
