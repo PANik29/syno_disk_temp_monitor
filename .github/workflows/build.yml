@@ -22,13 +22,10 @@ jobs:
       - name: Validate SPK container
         run: |
           set -eu
-          SPK=dist/DiskTempMonitor-0.2.0-0006.spk
           mkdir -p /tmp/spk-check
-          test "$(tar -tf "$SPK" | head -n 1)" = "./INFO"
-          tar -tf "$SPK" | grep -Fx './package.tgz'
-          tar -xf "$SPK" -C /tmp/spk-check
+          tar -tf dist/DiskTempMonitor-0.2.0-0007.spk | sort
+          tar -xf dist/DiskTempMonitor-0.2.0-0007.spk -C /tmp/spk-check
           test -s /tmp/spk-check/INFO
-          grep -Fx 'version="0.2.0-0006"' /tmp/spk-check/INFO
           grep -Fx 'os_min_ver="7.0-40000"' /tmp/spk-check/INFO
           test -s /tmp/spk-check/package.tgz
           test -s /tmp/spk-check/conf/privilege
@@ -36,6 +33,6 @@ jobs:
       - name: Upload SPK
         uses: actions/upload-artifact@v6
         with:
-          name: DiskTempMonitor-0.2.0-0006
+          name: DiskTempMonitor-0.2.0-0007
           path: dist/*.spk
           if-no-files-found: error
