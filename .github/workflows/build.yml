@@ -1,0 +1,37 @@
+name: Build Synology SPK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build SPK
+        run: |
+          chmod +x build-spk.sh
+          ./build-spk.sh
+      - name: Validate SPK container
+        run: |
+          set -eu
+          mkdir -p /tmp/spk-check
+          tar -tf dist/DiskTempMonitor-0.2.0-0001.spk | sort
+          tar -xf dist/DiskTempMonitor-0.2.0-0001.spk -C /tmp/spk-check
+          test -s /tmp/spk-check/INFO
+          test -s /tmp/spk-check/package.tgz
+          test -s /tmp/spk-check/conf/privilege
+          tar -tzf /tmp/spk-check/package.tgz
+      - name: Upload SPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DiskTempMonitor-0.2.0
+          path: dist/*.spk
+          if-no-files-found: error
