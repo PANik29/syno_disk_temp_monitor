@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-VERSION="0.2.0-0007"
+VERSION="0.2.0-0008"
 OUT="$ROOT/dist"
 WORK="$ROOT/.build"
 rm -rf "$WORK" "$OUT"
