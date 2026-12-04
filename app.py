@@ -288,9 +288,10 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     cfg = load_config()
     threading.Thread(target=worker, daemon=True).start()
-    server = ThreadingHTTPServer(("0.0.0.0", 8787), Handler)
+    http_port = int(os.environ.get("DISKTEMP_HTTP_PORT", "8787"))
+    server = ThreadingHTTPServer(("0.0.0.0", http_port), Handler)
     server.daemon_threads = True
-    print("DiskTempMonitor listening on port 8787; interval=%s" % cfg["interval"], flush=True)
+    print("DiskTempMonitor listening on port %s; interval=%s" % (http_port, cfg["interval"]), flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
