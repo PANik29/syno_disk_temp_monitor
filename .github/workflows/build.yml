@@ -42,7 +42,7 @@ jobs:
               info = outer.extractfile("INFO").read().decode()
               assert 'version="0.2.0-0016"' in info
               assert 'os_min_ver="7.0-40000"' in info
-              pkg = outer.extractfile("./package.tgz").read()
+              pkg = outer.extractfile("package.tgz").read()
           with tarfile.open(fileobj=io.BytesIO(pkg), mode="r:gz") as inner:
               assert all(m.uid == 0 and m.gid == 0 for m in inner.getmembers())
           PY
