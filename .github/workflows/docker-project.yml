@@ -1,0 +1,49 @@
+name: Build DiskTempMonitor Docker Project SPK
+on:
+  push:
+    branches: [docker-project]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python
+        run: python3 -m py_compile app.py
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0001
+  spk:
+    runs-on: ubuntu-latest
+    needs: image
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax checks
+        run: |
+          set -eu
+          python3 -m py_compile app.py
+          sh -n build-spk.sh
+          sh -n scripts/postinst
+          sh -n scripts/postuninst
+          sh -n scripts/start-stop-status
+      - name: Build and validate SPK
+        run: |
+          chmod +x build-spk.sh
+          ./build-spk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiskTempMonitorDocker-0.2.1-0001
+          path: dist/DiskTempMonitorDocker-0.2.1-0001.spk
+          if-no-files-found: error
