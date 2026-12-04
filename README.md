@@ -1,31 +1,30 @@
-# DiskTempMonitor — Docker Project SPK
+# DiskTempMonitor — Docker Compose
 
-Package ID: `DiskTempMonitorDocker`  
-Version: `0.2.1-0001`  
-DSM target: 7.2.1+ with Container Manager / Docker Project Resource Worker.
+Deploy directly in Synology Container Manager as a Compose project. No SPK is required.
 
-This package uses the DSM `docker-project` Resource Worker, following the integration pattern in [RF77/comfobox-mqtt](https://github.com/RF77/comfobox-mqtt). The package itself runs as the unprivileged DSM package account; DSM manages the Compose project.
+## Deploy
 
-## Runtime
+1. Download [compose.yaml](https://raw.githubusercontent.com/PANik29/syno_disk_temp_monitor/docker-project/compose.yaml).
+2. In DSM Container Manager, create a Project and select this Compose file.
+3. Ensure the USB-UART adapter is connected and appears as `/dev/ttyUSB0` on the NAS.
+4. Start the project.
+5. Open `http://NAS-IP:8788/` and select `/dev/ttyUSB0` in settings.
 
-- UI: `http://NAS-IP:8788/`
-- Container image: `ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0001`
-- Persistent settings: named Docker volume `disktempmonitor-data`
-- DSM disk temperatures: read-only bind mount `/run/synostorage/disks`
-- USB serial: `/dev` bind mount and device-cgroup rules for major 188 (ttyUSB) and 166 (ttyACM).
-- The same Python app, web UI and ESP JSON protocol are used as in the standalone package.
+If the device appears as `/dev/ttyACM0`, edit the `devices` mapping in compose.yaml accordingly.
 
-The container currently runs as root inside its isolated container so it can open host USB serial device nodes whose host-side owner is root. It is not the DSM package process and does not grant root privileges to the SPK lifecycle scripts. Container Manager controls its lifecycle through DSM's Resource Worker.
+## Compose configuration
 
-## Build and publish
+- Container runs as root **inside the container** to access the host's root-owned serial device.
+- Only the selected serial device is passed through; no `privileged` mode and no whole-`/dev` mount.
+- Disk temperatures are read from DSM at `/run/synostorage/disks` (read-only).
+- Settings persist in the named volume `disktempmonitor-data`.
+- Web UI: port 8788 on the NAS.
+- Image: `ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0001`.
 
-The workflow builds and publishes the image to GHCR, then builds the SPK. The GitHub repository must allow Actions to publish packages. The image tag is fixed in the Compose file and must match the workflow tag.
+## Update
 
-## Temperature source
+Pull the latest image and recreate/redeploy the project in Container Manager. The named volume preserves settings.
 
-The container reads `/run/synostorage/disks/sataN/temperature` from the NAS. This mount is read-only. Serial output remains compact JSON plus CRLF, e.g. `{"disks":[{"id":"disk1","temp":34}]}`.
+## Build
 
-
-Docker Project CI: `.github/workflows/docker-project.yml` builds the image and SPK on every push to this branch.
-
-The GHCR image is published by CI and the workflow attempts to make the package public for direct NAS pulls.
+GitHub Actions validates Python and publishes the image to GHCR. This branch does not build a Docker SPK.
