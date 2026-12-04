@@ -1,6 +1,6 @@
 services:
   monitor:
-    image: ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0001
+    image: ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0002
     container_name: disktempmonitor
     user: "0:0"
     restart: unless-stopped
@@ -10,10 +10,9 @@ services:
       DISKTEMP_CONFIG: /data/config.json
       DISKTEMP_HTTP_PORT: "8787"
       PYTHONUNBUFFERED: "1"
-    devices:
-      - "/dev/ttyUSB0:/dev/ttyUSB0"
     volumes:
       - disktempmonitor-data:/data
+      - /dev:/dev
       - /run/synostorage/disks:/run/synostorage/disks:ro
 
 volumes:
