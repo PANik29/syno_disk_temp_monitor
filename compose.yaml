@@ -5,11 +5,14 @@ services:
     user: "0:0"
     restart: unless-stopped
     ports:
-      - "8788:8787"
+      - "8788:8787/tcp"
     environment:
       DISKTEMP_CONFIG: /data/config.json
       DISKTEMP_HTTP_PORT: "8787"
       PYTHONUNBUFFERED: "1"
+    device_cgroup_rules:
+      - "c 188:* rwm"
+      - "c 166:* rwm"
     volumes:
       - disktempmonitor-data:/data
       - /dev:/dev
