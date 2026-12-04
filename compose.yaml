@@ -3,6 +3,8 @@ services:
     image: ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0002
     container_name: disktempmonitor
     user: "0:0"
+    group_add:
+      - "20"
     restart: unless-stopped
     ports:
       - "8788:8787/tcp"
