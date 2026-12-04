@@ -23,6 +23,31 @@ jobs:
           docker compose -f compose.yaml config -q
           grep -q '115200' app.py
           grep -q 'stop_event.wait(5)' app.py
+      - name: Build and smoke-test container
+        run: |
+          set -eu
+          docker build --pull -t "${IMAGE_NAME}:smoke" .
+          docker run -d --name disktempmonitor-smoke \
+            -p 127.0.0.1:18787:8787 \
+            -e DISKTEMP_CONFIG=/tmp/config.json \
+            "${IMAGE_NAME}:smoke"
+          cleanup() {
+            docker rm -f disktempmonitor-smoke >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18787/api/state -o /tmp/disktemp-state.json; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "${ready}" -eq 1
+          python3 -c 'import json; d=json.load(open("/tmp/disktemp-state.json")); assert "disks" in d and "serial_ports" in d'
+          curl --fail --silent http://127.0.0.1:18787/ -o /dev/null
+          cleanup
+          trap - EXIT
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Set up Buildx
@@ -40,10 +65,12 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ env.IMAGE_NAME }}:0.2.1-0003
+            ${{ env.IMAGE_NAME }}:0.1.0
             ${{ env.IMAGE_NAME }}:latest
           labels: |
             org.opencontainers.image.title=Synology Disk Temperature Monitor
             org.opencontainers.image.description=Synology disk temperature monitor with USB serial output
             org.opencontainers.image.source=https://github.com/PANik29/syno_disk_temp_monitor
-            org.opencontainers.image.version=0.2.1-0003
+            org.opencontainers.image.version=0.1.0
+      - name: Verify published image
+        run: docker buildx imagetools inspect "${IMAGE_NAME}:0.1.0"
