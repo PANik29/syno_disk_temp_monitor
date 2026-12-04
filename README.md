@@ -1,36 +1,56 @@
-# DiskTempMonitor — Docker Compose
+# Synology Disk Temperature Monitor
 
-Deploy directly in Synology Container Manager as a Compose project. No SPK is required.
+Лёгкий Docker-контейнер для Synology DSM: показывает температуру дисков и передаёт показания на ESP32 через USB-UART или USB CDC/ACM.
 
-## Deploy
+## Возможности
 
-1. Download [compose.yaml](https://raw.githubusercontent.com/PANik29/syno_disk_temp_monitor/docker-project/compose.yaml).
-2. In DSM Container Manager, create a Project and select this Compose file.
-3. Ensure the USB-UART adapter is connected and appears as `/dev/ttyUSB0` on the NAS.
-4. Start the project.
-5. Open `http://NAS-IP:8788/` and select `/dev/ttyUSB0` in settings.
+- Получение температуры SATA-дисков из DSM: `/run/synostorage/disks/sataN/temperature`.
+- Выбор USB Serial устройства в веб-интерфейсе.
+- Автоматическое определение устройств `/dev/ttyUSB*` и `/dev/ttyACM*`, включая USB VID:PID и описание адаптера.
+- Передача JSON по Serial со скоростью **115200 бод** каждые **5 секунд**.
+- Автообновление веб-интерфейса каждые **5 секунд**.
+- Сохранение выбранного порта в Docker volume.
+- Небольшой образ на базе `python:3.12-alpine`; без дополнительных Python-зависимостей.
 
-The web UI discovers both `/dev/ttyUSB*` and `/dev/ttyACM*`; no device path is hardcoded in Compose.
+## Установка на Synology DSM 7
 
-## Runtime defaults
+1. Подключите USB-UART адаптер или ESP32. Убедитесь, что DSM создал устройство, например `/dev/ttyUSB0` или `/dev/ttyACM0`.
+2. Откройте **Container Manager → Проект → Создать**.
+3. Укажите папку проекта и вставьте содержимое [compose.yaml](compose.yaml) либо сохраните этот файл в папку проекта.
+4. Запустите проект.
+5. Откройте в браузере `http://АДРЕС_NAS:8788`.
+6. Выберите нужный последовательный порт и нажмите **Сохранить настройки**.
 
-- Serial speed: fixed at **115200 baud**.
-- Temperature scan and serial transmission: fixed at **5 seconds**.
-- The web UI only configures the serial device.
+При первом запуске Container Manager загрузит опубликованный образ:
 
-## Compose configuration
+```text
+ghcr.io/panik29/syno-disk-temp-monitor:0.1.0
+```
 
-- Container runs as root **inside the container** to access the host's root-owned serial device.
-- The host `/dev` directory is mounted so the web UI can discover all `/dev/ttyUSB*` and `/dev/ttyACM*` ports. Container runs as root internally; `privileged` mode is not enabled.
-- Disk temperatures are read from DSM at `/run/synostorage/disks` (read-only).
-- Settings persist in the named volume `disktempmonitor-data`.
-- Web UI: port 8788 on the NAS.
-- Image: `ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0003`.
+## Настройки и доступ к устройствам
 
-## Update
+Compose-файл монтирует `/dev` внутрь контейнера, добавляет правила доступа к символьным устройствам USB Serial и запускает процесс от root **внутри контейнера**. Режим `privileged` не используется. Это позволяет контейнеру открывать выбранный порт, не меняя права устройства на хостовой DSM.
 
-Pull the latest image and recreate/redeploy the project in Container Manager. The named volume preserves settings.
+Температуры читаются из `/run/synostorage/disks`, смонтированного только для чтения. Конфигурация сохраняется в именованном томе `disktempmonitor-data` и не теряется при пересоздании контейнера.
 
-## Build
+Веб-интерфейс доступен на порту **8788** NAS.
 
-GitHub Actions validates Python and publishes the image to GHCR. This branch does not build a Docker SPK.
+## Формат Serial
+
+Каждые 5 секунд отправляется одна JSON-строка с окончанием CRLF, например:
+
+```json
+{"disks":[{"id":"disk1","temp":34},{"id":"disk2","temp":36}]}
+```
+
+В массив включаются диски, для которых DSM вернул корректную температуру.
+
+## Обновление
+
+В Container Manager остановите проект и пересоздайте контейнер с загрузкой нового образа. Именованный том с настройками сохраняется.
+
+## Образ и исходный код
+
+- Docker image: [ghcr.io/panik29/syno-disk-temp-monitor](https://github.com/PANik29/syno_disk_temp_monitor/pkgs/container/syno-disk-temp-monitor)
+- Исходный код и сборки: [GitHub](https://github.com/PANik29/syno_disk_temp_monitor)
+- Текущая версия: **0.1.0**

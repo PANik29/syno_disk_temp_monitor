@@ -1,0 +1,7 @@
+.git
+.github
+*.spk
+dist
+.build
+__pycache__
+*.py[cod]

@@ -1,3 +1,0 @@
-#!/bin/sh
-# Docker Project Resource Worker owns the container lifecycle.
-exit 0
