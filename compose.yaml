@@ -1,6 +1,6 @@
 services:
   monitor:
-    image: ghcr.io/panik29/syno-disk-temp-monitor:0.1.0
+    image: ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0003
     container_name: disktempmonitor
     user: "0:0"
     restart: unless-stopped
