@@ -21,7 +21,7 @@ cp "$ROOT/scripts/postuninst" "$WORK/scripts/postuninst"
 cp "$ROOT/scripts/start-stop-status" "$WORK/scripts/start-stop-status"
 chmod 755 "$WORK/scripts/"*
 chmod 644 "$WORK/conf/"*
-( cd "$WORK/target" && find . -mindepth 1 -maxdepth 1 -print | sort | tar --owner=0 --group=0 --numeric-owner -cf - -T - | gzip -n > "$WORK/package.tgz" )
+( cd "$WORK/target" && find . -mindepth 1 -maxdepth 1 -print | sed 's#^\./##' | sort | tar --owner=0 --group=0 --numeric-owner -cf - -T - | gzip -n > "$WORK/package.tgz" )
 CHECKSUM="$(md5sum "$WORK/package.tgz" | cut -d' ' -f1)"
 printf '\nchecksum="%s"\n' "$CHECKSUM" >> "$WORK/INFO"
 ( cd "$WORK" && tar --sort=name --owner=0 --group=0 --numeric-owner -cf "$OUT/$PACKAGE-$VERSION.spk" INFO conf scripts package.tgz )
