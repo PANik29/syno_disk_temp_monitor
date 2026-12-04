@@ -27,3 +27,5 @@ The container reads `/run/synostorage/disks/sataN/temperature` from the NAS. Thi
 
 
 Docker Project CI: `.github/workflows/docker-project.yml` builds the image and SPK on every push to this branch.
+
+The GHCR image is published by CI and the workflow attempts to make the package public for direct NAS pulls.
