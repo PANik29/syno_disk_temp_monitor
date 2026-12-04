@@ -25,6 +25,11 @@ jobs:
           context: .
           push: true
           tags: ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0001
+      - name: Make GHCR image public for NAS pulls
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api --method PATCH /user/packages/container/syno-disk-temp-monitor/visibility -f visibility=public
   spk:
     runs-on: ubuntu-latest
     needs: image
