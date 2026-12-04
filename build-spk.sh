@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-VERSION="0.2.0-0015"
+VERSION="0.2.0-0016"
 OUT="$ROOT/dist"
 WORK="$ROOT/.build"
 rm -rf "$WORK" "$OUT"
@@ -18,10 +18,10 @@ cp "$ROOT/scripts/postinst" "$WORK/spk/scripts/postinst"
 cp "$ROOT/scripts/postuninst" "$WORK/spk/scripts/postuninst"
 chmod 755 "$WORK/spk/scripts/"*
 # INFO must be the first SPK member; normalize all archive owners to root:root.
-tar --format=ustar --owner=0 --group=0 --numeric-owner -cf "$OUT/DiskTempMonitor-$VERSION.spk" -C "$WORK/spk" ./INFO ./package.tgz ./scripts ./conf
-test "$(tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | head -n 1)" = "./INFO"
-tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | grep -Fx './package.tgz' >/dev/null
-grep -Fx 'version="0.2.0-0015"' "$WORK/spk/INFO" >/dev/null
+tar --format=ustar --owner=0 --group=0 --numeric-owner -cf "$OUT/DiskTempMonitor-$VERSION.spk" -C "$WORK/spk" INFO package.tgz scripts conf
+test "$(tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | head -n 1)" = "INFO"
+tar -tf "$OUT/DiskTempMonitor-$VERSION.spk" | grep -Fx 'package.tgz' >/dev/null
+grep -Fx 'version="0.2.0-0016"' "$WORK/spk/INFO" >/dev/null
 grep -Fx 'os_min_ver="7.0-40000"' "$WORK/spk/INFO" >/dev/null
 tar -tzf "$WORK/spk/package.tgz" >/dev/null
 python3 - "$OUT/DiskTempMonitor-$VERSION.spk" "$WORK/spk/package.tgz" <<'PY'
