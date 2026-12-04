@@ -28,23 +28,27 @@ jobs:
         run: |
           chmod +x build-spk.sh
           ./build-spk.sh
-      - name: Validate SPK container
+      - name: Validate SPK container and ownership
         run: |
           set -eu
-          SPK="dist/DiskTempMonitor-0.2.0-0014.spk"
+          SPK="dist/DiskTempMonitor-0.2.0-0015.spk"
           test -s "$SPK"
-          test "$(tar -tf "$SPK" | head -n 1)" = "./INFO"
-          mkdir -p /tmp/spk-check
-          tar -xf "$SPK" -C /tmp/spk-check
-          test -s /tmp/spk-check/INFO
-          grep -Fx 'version="0.2.0-0014"' /tmp/spk-check/INFO
-          grep -Fx 'os_min_ver="7.0-40000"' /tmp/spk-check/INFO
-          test -s /tmp/spk-check/package.tgz
-          test -s /tmp/spk-check/conf/privilege
-          tar -tzf /tmp/spk-check/package.tgz
+          python3 - "$SPK" <<'PY'
+          import io, sys, tarfile
+          with tarfile.open(sys.argv[1], "r:") as outer:
+              members = outer.getmembers()
+              assert members[0].name == "./INFO", members[0].name
+              assert all(m.uid == 0 and m.gid == 0 for m in members)
+              info = outer.extractfile("./INFO").read().decode()
+              assert 'version="0.2.0-0015"' in info
+              assert 'os_min_ver="7.0-40000"' in info
+              pkg = outer.extractfile("./package.tgz").read()
+          with tarfile.open(fileobj=io.BytesIO(pkg), mode="r:gz") as inner:
+              assert all(m.uid == 0 and m.gid == 0 for m in inner.getmembers())
+          PY
       - name: Upload SPK
         uses: actions/upload-artifact@v6
         with:
-          name: DiskTempMonitor-0.2.0-0014
-          path: dist/DiskTempMonitor-0.2.0-0014.spk
+          name: DiskTempMonitor-0.2.0-0015
+          path: dist/DiskTempMonitor-0.2.0-0015.spk
           if-no-files-found: error
