@@ -10,7 +10,13 @@ Deploy directly in Synology Container Manager as a Compose project. No SPK is re
 4. Start the project.
 5. Open `http://NAS-IP:8788/` and select `/dev/ttyUSB0` in settings.
 
-If the device appears as `/dev/ttyACM0`, edit the `devices` mapping in compose.yaml accordingly.
+The web UI discovers both `/dev/ttyUSB*` and `/dev/ttyACM*`; no device path is hardcoded in Compose.
+
+## Runtime defaults
+
+- Serial speed: fixed at **115200 baud**.
+- Temperature scan and serial transmission: fixed at **5 seconds**.
+- The web UI only configures the serial device.
 
 ## Compose configuration
 
@@ -19,7 +25,7 @@ If the device appears as `/dev/ttyACM0`, edit the `devices` mapping in compose.y
 - Disk temperatures are read from DSM at `/run/synostorage/disks` (read-only).
 - Settings persist in the named volume `disktempmonitor-data`.
 - Web UI: port 8788 on the NAS.
-- Image: `ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0002`.
+- Image: `ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0003`.
 
 ## Update
 
