@@ -21,10 +21,10 @@
 5. Откройте в браузере `http://АДРЕС_NAS:8788`.
 6. Выберите нужный последовательный порт и нажмите **Сохранить настройки**.
 
-При первом запуске Container Manager загрузит опубликованный образ:
+При первом запуске Container Manager загрузит опубликованный рабочий образ:
 
 ```text
-ghcr.io/panik29/syno-disk-temp-monitor:0.1.0
+ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0003
 ```
 
 ## Настройки и доступ к устройствам
@@ -53,4 +53,4 @@ Compose-файл монтирует `/dev` внутрь контейнера, д
 
 - Docker image: [ghcr.io/panik29/syno-disk-temp-monitor](https://github.com/PANik29/syno_disk_temp_monitor/pkgs/container/syno-disk-temp-monitor)
 - Исходный код и сборки: [GitHub](https://github.com/PANik29/syno_disk_temp_monitor)
-- Текущая версия: **0.1.0**
+- Текущая рабочая версия образа: **0.2.1-0003**
