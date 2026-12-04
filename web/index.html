@@ -33,7 +33,7 @@ tbody tr:last-child td{border-bottom:0}
 .muted{color:var(--muted)}
 .notice{margin:12px 0 0;color:var(--red);font-size:13px}
 .updated{margin:14px 0 0;color:var(--muted);font-size:12px}
-.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+.settings-grid{display:grid;grid-template-columns:1fr;gap:18px 22px}
 .field{display:flex;flex-direction:column;gap:7px;min-width:0}
 label{font-size:13px;font-weight:600;color:#cbd6e6}
 input,select{width:100%;min-width:0;background:#0c1423;color:var(--text);border:1px solid #34445e;border-radius:9px;padding:11px 12px;font:inherit;outline:none}
@@ -62,8 +62,6 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.6;cursor:wait}
 <section class="panel">
  <div class="panel-head"><h2>Настройки передачи</h2><span class="section-note">Параметры USB Serial</span></div>
  <div class="settings-grid">
-  <div class="field"><label for="interval">Интервал обновления</label><input id="interval" type="number" min="5" max="3600" value="30"><span class="help">Интервал отправки данных на выбранный USB-порт, от 5 до 3600 секунд. Температуры на экране обновляются автоматически каждые 5 секунд.</span></div>
-  <div class="field"><label for="baud">Скорость соединения</label><select id="baud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option></select><span class="help">Должна совпадать со скоростью на подключённом устройстве.</span></div>
   <div class="field" style="grid-column:1/-1"><label for="port">Последовательный порт</label><select id="port"><option value="">Не выбран</option></select><span class="help">Показываются только USB-порты передачи данных (USB-UART и USB CDC/ACM). Системные последовательные порты NAS скрыты.</span></div>
  </div>
  <div class="port-info" id="port-info"><strong>Порт не выбран</strong>Выберите устройство, чтобы увидеть его идентификаторы и описание.</div>
@@ -90,7 +88,7 @@ async function refresh(){
   ports=d.serial_ports||[];
   const selected=$('port').value;
   $('port').innerHTML='<option value="">Не выбран</option>'+ports.map(p=>'<option value="'+esc(p.path)+'">'+esc(p.label)+'</option>').join('');
-  if(!loaded){$('interval').value=d.config.interval;$('baud').value=String(d.config.baudrate);$('port').value=d.config.serial_port||'';loaded=true;}
+  if(!loaded){$('port').value=d.config.serial_port||'';loaded=true;}
   else if(selected&&ports.some(p=>p.path===selected))$('port').value=selected;
   else if(!selected)$('port').value=d.config.serial_port||'';
   showPort();
@@ -100,7 +98,7 @@ $('port').addEventListener('change',showPort);
 $('save').addEventListener('click',async()=>{
  $('save').disabled=true;$('result').textContent='Сохранение…';
  try{
-  const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({interval:Number($('interval').value),serial_port:$('port').value,baudrate:Number($('baud').value)})});
+  const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serial_port:$('port').value})});
   const d=await r.json();$('result').textContent=d.ok?'Настройки сохранены':'Ошибка: '+d.error;
  }catch(e){$('result').textContent='Ошибка: '+e.message;}
  finally{$('save').disabled=false;}
