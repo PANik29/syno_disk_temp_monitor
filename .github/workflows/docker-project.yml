@@ -40,10 +40,10 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ env.IMAGE_NAME }}:0.1.0
+            ${{ env.IMAGE_NAME }}:0.2.1-0003
             ${{ env.IMAGE_NAME }}:latest
           labels: |
             org.opencontainers.image.title=Synology Disk Temperature Monitor
             org.opencontainers.image.description=Synology disk temperature monitor with USB serial output
             org.opencontainers.image.source=https://github.com/PANik29/syno_disk_temp_monitor
-            org.opencontainers.image.version=0.1.0
+            org.opencontainers.image.version=0.2.1-0003
