@@ -1,0 +1,13 @@
+{
+  "docker-project": {
+    "projects": [
+      {
+        "name": "disktempmonitor",
+        "path": "compose",
+        "build_params": {
+          "build": false
+        }
+      }
+    ]
+  }
+}
