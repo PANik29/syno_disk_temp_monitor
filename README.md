@@ -15,11 +15,11 @@ If the device appears as `/dev/ttyACM0`, edit the `devices` mapping in compose.y
 ## Compose configuration
 
 - Container runs as root **inside the container** to access the host's root-owned serial device.
-- Only the selected serial device is passed through; no `privileged` mode and no whole-`/dev` mount.
+- The host `/dev` directory is mounted so the web UI can discover all `/dev/ttyUSB*` and `/dev/ttyACM*` ports. Container runs as root internally; `privileged` mode is not enabled.
 - Disk temperatures are read from DSM at `/run/synostorage/disks` (read-only).
 - Settings persist in the named volume `disktempmonitor-data`.
 - Web UI: port 8788 on the NAS.
-- Image: `ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0001`.
+- Image: `ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0002`.
 
 ## Update
 
