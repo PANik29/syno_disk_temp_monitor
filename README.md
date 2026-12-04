@@ -24,3 +24,6 @@ The workflow builds and publishes the image to GHCR, then builds the SPK. The Gi
 ## Temperature source
 
 The container reads `/run/synostorage/disks/sataN/temperature` from the NAS. This mount is read-only. Serial output remains compact JSON plus CRLF, e.g. `{"disks":[{"id":"disk1","temp":34}]}`.
+
+
+Docker Project CI: `.github/workflows/docker-project.yml` builds the image and SPK on every push to this branch.
