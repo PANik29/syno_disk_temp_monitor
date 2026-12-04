@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 CONFIG_PATH = Path(os.environ.get("DISKTEMP_CONFIG", "/var/packages/DiskTempMonitor/var/config.json"))
 SMARTCTL = os.environ.get("DISKTEMP_SMARTCTL", "/usr/sbin/smartctl")
-DEFAULTS = {"interval": 30, "serial_port": "", "baudrate": 115200}
+DEFAULTS = {"serial_port": ""}
 state_lock = threading.Lock()
 state = {"disks": [], "updated": None, "error": None}
 stop_event = threading.Event()
@@ -23,17 +23,12 @@ stop_event = threading.Event()
 def load_config():
     try:
         data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-        cfg = DEFAULTS.copy()
-        cfg.update(data if isinstance(data, dict) else {})
+        if not isinstance(data, dict):
+            data = {}
     except Exception:
-        cfg = DEFAULTS.copy()
-    cfg["interval"] = max(5, min(3600, int(cfg.get("interval", 30))))
-    cfg["baudrate"] = int(cfg.get("baudrate", 115200))
-    if cfg["baudrate"] not in (9600, 19200, 38400, 57600, 115200):
-        cfg["baudrate"] = 115200
-    if not isinstance(cfg.get("serial_port"), str):
-        cfg["serial_port"] = ""
-    return cfg
+        data = {}
+    port = data.get("serial_port", "")
+    return {"serial_port": port if isinstance(port, str) else ""}
 
 
 def save_config(cfg):
@@ -182,8 +177,7 @@ def send_serial(payload, cfg):
         return
     if port not in serial_devices():
         raise ValueError("Selected serial port is not present")
-    baud_map = {9600: termios.B9600, 19200: termios.B19200, 38400: termios.B38400,
-                57600: termios.B57600, 115200: termios.B115200}
+    baud = termios.B115200
     fd = os.open(port, os.O_WRONLY | os.O_NOCTTY)
     try:
         attrs = termios.tcgetattr(fd)
@@ -191,8 +185,8 @@ def send_serial(payload, cfg):
         attrs[1] = 0
         attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
         attrs[3] = 0
-        attrs[4] = baud_map[cfg["baudrate"]]
-        attrs[5] = baud_map[cfg["baudrate"]]
+        attrs[4] = baud
+        attrs[5] = baud
         attrs[6][termios.VMIN] = 0
         attrs[6][termios.VTIME] = 10
         termios.tcsetattr(fd, termios.TCSANOW, attrs)
@@ -202,21 +196,17 @@ def send_serial(payload, cfg):
 
 
 def worker():
-    """Refresh DSM temperatures frequently; send serial data on configured interval."""
-    last_serial_send = 0.0
+    """Refresh temperatures and send serial data every five seconds."""
     while not stop_event.is_set():
         cfg = load_config()
         scan_once()
-        now = time.monotonic()
-        if now - last_serial_send >= cfg["interval"]:
+        with state_lock:
+            payload = {"disks": [{"id": d["id"], "temp": d["temp"]} for d in state["disks"] if d["temp"] is not None]}
+        try:
+            send_serial(payload, cfg)
+        except Exception as exc:
             with state_lock:
-                payload = {"disks": [{"id": d["id"], "temp": d["temp"]} for d in state["disks"] if d["temp"] is not None]}
-            try:
-                send_serial(payload, cfg)
-            except Exception as exc:
-                with state_lock:
-                    state["error"] = "Serial: " + str(exc)
-            last_serial_send = now
+                state["error"] = "Serial: " + str(exc)
         stop_event.wait(5)
 
 
@@ -267,18 +257,11 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid request size")
             incoming = json.loads(self.rfile.read(length).decode("utf-8"))
             cfg = load_config()
-            if "interval" in incoming:
-                cfg["interval"] = max(5, min(3600, int(incoming["interval"])))
             if "serial_port" in incoming:
                 port = str(incoming["serial_port"])
                 if port and port not in serial_devices():
                     raise ValueError("Unknown serial port")
                 cfg["serial_port"] = port
-            if "baudrate" in incoming:
-                baud = int(incoming["baudrate"])
-                if baud not in (9600, 19200, 38400, 57600, 115200):
-                    raise ValueError("Unsupported baud rate")
-                cfg["baudrate"] = baud
             save_config(cfg)
             self.send_json({"ok": True, "config": cfg})
         except Exception as exc:
@@ -291,7 +274,7 @@ def main():
     http_port = int(os.environ.get("DISKTEMP_HTTP_PORT", "8787"))
     server = ThreadingHTTPServer(("0.0.0.0", http_port), Handler)
     server.daemon_threads = True
-    print("DiskTempMonitor listening on port %s; interval=%s" % (http_port, cfg["interval"]), flush=True)
+    print("DiskTempMonitor listening on port %s; serial interval=5s; baud=115200" % http_port, flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
