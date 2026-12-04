@@ -3,6 +3,10 @@ services:
   monitor:
     image: ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0001
     container_name: disktempmonitor
+    user: "0:0"
+    privileged: true
+    devices:
+      - "/dev/ttyUSB0:/dev/ttyUSB0:rwm"
     restart: unless-stopped
     ports:
       - "8788:8787/tcp"
