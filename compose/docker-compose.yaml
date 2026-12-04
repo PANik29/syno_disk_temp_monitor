@@ -1,0 +1,21 @@
+version: "3.8"
+services:
+  monitor:
+    image: ghcr.io/panik29/syno-disk-temp-monitor:0.2.1-0001
+    container_name: disktempmonitor
+    restart: unless-stopped
+    ports:
+      - "8788:8787/tcp"
+    environment:
+      DISKTEMP_CONFIG: /data/config.json
+      DISKTEMP_HTTP_PORT: "8787"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - disktempmonitor-data:/data
+      - /run/synostorage/disks:/run/synostorage/disks:ro
+      - /dev:/dev
+    device_cgroup_rules:
+      - "c 188:* rwm"
+      - "c 166:* rwm"
+volumes:
+  disktempmonitor-data:
