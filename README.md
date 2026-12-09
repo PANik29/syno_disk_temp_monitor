@@ -4,6 +4,8 @@
 
 ![веб интерфейс](images/websynology.jpg)
 
+Приём температур и управление кулерами [Synology Disk Temperature Monitor Client](https://github.com/PANik29/syno_disk_temp_monitor_client), которая работает на ESP32
+
 ## Возможности
 
 - Получение температуры SATA-дисков из DSM: `/run/synostorage/disks/sataN/temperature`.
