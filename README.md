@@ -2,6 +2,8 @@
 
 Лёгкий Docker-контейнер для Synology DSM: показывает температуру дисков и передаёт показания на ESP32 через USB-UART или USB CDC/ACM.
 
+![веб интерфейс](images/websynology.jpg)
+
 ## Возможности
 
 - Получение температуры SATA-дисков из DSM: `/run/synostorage/disks/sataN/temperature`.
